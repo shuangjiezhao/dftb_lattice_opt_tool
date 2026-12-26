@@ -41,7 +41,7 @@ class lattice_opt:
             'O': 'O = "p"',
             'N': 'N = "p"',
             'Si': 'Si = "p"',
-            'S': 'S = "p"',
+            'S': 'S = "d"',
             'B': 'B = "p"',
             'P': 'P = "d"',
             'F': 'F = "p"'

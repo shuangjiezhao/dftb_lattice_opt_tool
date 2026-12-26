@@ -138,7 +138,7 @@ Hamiltonian = DFTB {
 
 ## Customization
 
-- The pre_set_momenta() method provides a dictionary of pre-defined angular momentum values for common elements. You can use the add_momenta() and delete_momenta() methods to customize the angular momentum settings as needed. The right values depend on your Slater-Koster set, so compare them with its README. For example, 3ob and mio need `lo.add_momenta(angular_m_dic, "S", "d")`, because the pre-defined value for S is "p".
+- The pre_set_momenta() method provides a dictionary of pre-defined angular momentum values for common elements. You can use the add_momenta() and delete_momenta() methods to customize the angular momentum settings as needed. The right values depend on your Slater-Koster set, so compare them with its README. S is "d", as 3ob and mio need. It was "p" before, so repeat older calculations of structures with S that used the pre-defined value. `lo.add_momenta(angular_m_dic, "S", "p")` brings the old value back for a set without d functions on S.
 - The save_parameters() method allows you to set the specific parameters for your lattice optimization, such as the gradient number, step length, output directory, and more.
 - The script assumes the existence of a DFTB+ input file (.hsd) template. See the example above. You can modify the generate_hsd() method to generate the input files according to your specific requirements.
 - The assign_submit() method copies a submission script (e.g., .sh) to the generated directories. You can customize the submission script as needed for your computing environment.
