@@ -11,9 +11,50 @@ Key Features
 - Copying of submission scripts (e.g., .sh) to the generated directories
 
 ## Requirements
-Python 3 with `ase` and `numpy` (`pip install ase`). Run the script from the folder that contains `dftb_batch.py`, or add that folder to `PYTHONPATH`.
+Python 3.8 or newer with `ase` and `numpy` (`pip install ase`), and `matplotlib` for the plots. Run the script from the folder that contains `dftb_batch.py`, or add that folder to `PYTHONPATH`.
 
-## Usage
+## One command from structure to lattice constant
+```
+python dftb_auto.py structure.cif --template template.hsd
+```
+For every structure, `dftb_auto.py`
+
+1. makes the strained cells (-5 % to +5 % in a and b, change it with `--points` and `--step`),
+2. completes the `.hsd` template (see below) and runs or submits DFTB+,
+3. checks that charges and atoms converged, and continues relaxations that ran out of steps,
+4. adds more strains if the minimum is not inside the scanned range,
+5. fits the energies and relaxes the atoms once more at the best lattice constant.
+
+You can give several structures in any format that ASE reads, or a folder that is searched for `dftb_in.gen` (`--input-name` for another name). Results are in `lattice_scan` (`--out`):
+
+- `summary.csv`: lattice constants, energy and notes for every structure. Read the notes, they name failed runs and energies that do not lie on one curve.
+- `<structure>/optimized.gen` and `optimized.cif`: the relaxed structure in the best cell.
+- `<structure>/energies.csv` and `fit.png` (needs `matplotlib`): the scan and the fit.
+
+Run the same command again to continue after an interruption. Finished runs are not repeated. With a changed template or structure, use a new `--out` folder, because energies from different settings cannot be compared.
+
+### On a cluster
+```
+python dftb_auto.py structure.cif --template template.hsd --submit job.sh          # sbatch, then stops
+python dftb_auto.py structure.cif --template template.hsd --submit job.sh --wait   # SLURM: stays until all is done
+```
+`job.sh` is your own job script. It is copied to every run folder, submitted there, and must start DFTB+ in that folder. Without `--wait`, run the command again when the jobs are done: the first time it submits the final run, and then it writes the result. `--submit-with qsub` is for other queues. `--retry` submits lost and failed jobs again. To run on the computer you are on, use `--jobs 4` for four calculations at a time and `--command` if DFTB+ is not called `dftb+`.
+
+### What is filled in for you
+- `MaxAngularMomentum` comes from the Slater-Koster files that the template names. A value in the template or `--momentum S=d` is used instead if you give one, with a note if it does not match the files.
+- Entries of `MaxAngularMomentum` and `HubbardDerivs` for elements that a structure does not have are removed, so one template can serve many structures.
+- `MovedAtoms` stays as in the template. `--moved 10` lets atoms 1 to 10 move, and `--moved first-layer` finds the layer of atom 1 from the bonds and fixes all others.
+
+### What you still decide
+The physical settings in the template (Slater-Koster set, k-points, dispersion, convergence limits), which layer may move, and whether the noted warnings matter. a and b are scaled together and c is kept, so a/b and the angle do not change.
+
+### Fit a scan that is already finished
+```
+python dftb_auto.py --fit-only lattice_optimization/structure
+```
+The folder must contain the strain folders (`-0.01`, `0.0`, ...) that `dftb_batch.py` makes.
+
+## Step by step in Python
 ```python
 ###Import the necessary modules:
 
@@ -73,7 +114,7 @@ lo.assign_submit(geo_collect_all, "/path/to/submit/template.sh", geo_path_list)
 - `layer_sep_index`: the number of the last atom that may move, counted from 1 as in DFTB+. 10 writes `MovedAtoms = 1:10`, so atom 11 and all later atoms are fixed. `None` moves all atoms.
 
 ## The .hsd template
-The Geometry block comes first and reads `dftb_in.gen`. The tool fills in `MaxAngularMomentum` and adds `MovedAtoms` to the `Driver` block. Everything else is copied unchanged.
+The Geometry block comes first and reads `dftb_in.gen`. `dftb_batch.py` fills in `MaxAngularMomentum` and adds `MovedAtoms` to the `Driver` block. Everything else is copied unchanged.
 
 ```
 Geometry = GenFormat {
@@ -97,7 +138,7 @@ Hamiltonian = DFTB {
 
 ## Customization
 
-- The pre_set_momenta() method provides a dictionary of pre-defined angular momentum values for common elements. You can use the add_momenta() and delete_momenta() methods to customize the angular momentum settings as needed. The right values depend on your Slater-Koster set, so compare them with its README. For example, 3ob needs `lo.add_momenta(angular_m_dic, "S", "d")`, because the pre-defined value for S is "p".
+- The pre_set_momenta() method provides a dictionary of pre-defined angular momentum values for common elements. You can use the add_momenta() and delete_momenta() methods to customize the angular momentum settings as needed. The right values depend on your Slater-Koster set, so compare them with its README. For example, 3ob and mio need `lo.add_momenta(angular_m_dic, "S", "d")`, because the pre-defined value for S is "p".
 - The save_parameters() method allows you to set the specific parameters for your lattice optimization, such as the gradient number, step length, output directory, and more.
 - The script assumes the existence of a DFTB+ input file (.hsd) template. See the example above. You can modify the generate_hsd() method to generate the input files according to your specific requirements.
 - The assign_submit() method copies a submission script (e.g., .sh) to the generated directories. You can customize the submission script as needed for your computing environment.
