@@ -115,6 +115,12 @@ def test_bad_input_is_reported(lo, tmp_path):
         lo.generate_hsd([Atoms('C'), Atoms('C')], tmp_path / 'template.hsd', lo.pre_set_momenta(), [None])
 
 
+def test_pre_set_momenta_fit_3ob(lo):
+    published = {'C': 'p', 'F': 'p', 'H': 's', 'N': 'p', 'O': 'p', 'P': 'd', 'S': 'd'}
+    momenta = lo.pre_set_momenta()
+    assert {s: momenta[s] for s in published} == {s: f'{s} = "{l}"' for s, l in published.items()}
+
+
 def test_whole_workflow(lo, tmp_path, bilayer):
     """The steps from the README."""
     for name in ('b', 'a', 'c'):
